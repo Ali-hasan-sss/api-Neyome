@@ -28,6 +28,7 @@ import { DailyQuotesModule } from './modules/daily-quotes/daily-quotes.module';
 import { StripeBillingModule } from './modules/billing/stripe/stripe-billing.module';
 import { AdminModule } from './admin/admin.module';
 import { PublicModule } from './public/public.module';
+import { ChatModule } from './modules/chat/chat.module';
 import { ApiKeyGuard } from './auth/api-key.guard';
 
 @Module({
@@ -59,6 +60,7 @@ import { ApiKeyGuard } from './auth/api-key.guard';
     DailyQuotesModule,
     AdminModule,
     PublicModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ApiKeyGuard }],

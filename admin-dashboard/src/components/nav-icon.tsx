@@ -76,6 +76,12 @@ const icons: Record<NavIconName, React.ReactNode> = {
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
     </Svg>
   ),
+  reports: (
+    <Svg>
+      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1Z" />
+      <path d="M4 22v-7" />
+    </Svg>
+  ),
   quotes: (
     <Svg>
       <path d="M3 21c3 0 7-1 7-8V5H3v16ZM14 21c3 0 7-1 7-8V5h-7v16Z" />

@@ -18,6 +18,7 @@ export type NavIconName =
   | 'faqs'
   | 'categories'
   | 'requests'
+  | 'reports'
   | 'quotes'
   | 'settings';
 
@@ -42,6 +43,7 @@ export const NAV_SECTIONS: { labelKey?: string; items: NavItem[] }[] = [
       { key: 'support-faqs', path: '/faqs', labelKey: 'nav.faqs', icon: 'faqs' },
       { key: 'support-categories', path: '/support-categories', labelKey: 'nav.categories', icon: 'categories' },
       { key: 'support-requests', path: '/support-requests', labelKey: 'nav.requests', icon: 'requests' },
+      { key: 'chat-reports', path: '/chat-reports', labelKey: 'nav.chatReports', icon: 'reports' },
       { key: 'daily-quotes', path: '/daily-quotes', labelKey: 'nav.quotes', icon: 'quotes' },
     ],
   },

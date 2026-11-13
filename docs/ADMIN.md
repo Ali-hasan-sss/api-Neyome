@@ -370,6 +370,24 @@ Optional: `name`, `message`, `email`, `categoryId`, `categoryName`, `attachmentU
 
 ---
 
+## Admin chat reports
+
+Family chat abuse reports. The dashboard page is **بلاغات المحادثة**.
+
+### `GET /admin/chat/reports`
+
+Returns up to 200 reports, newest first, with reporter name, reported user name, and the message text when `messageId` is set.
+
+### `PATCH /admin/chat/reports/:id`
+
+```json
+{ "status": "reviewed" }
+```
+
+`status` is `reviewed` or `dismissed`.
+
+---
+
 ## Admin Daily Quotes
 
 ### `GET /admin/daily-quotes`

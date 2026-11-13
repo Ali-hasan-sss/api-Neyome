@@ -12,6 +12,8 @@ import { Badge } from '../../entities/badge.entity';
 import { TaskType } from '../../entities/task-type.entity';
 import { Streak } from '../../entities/streak.entity';
 import { UserSetting } from '../../entities/user-setting.entity';
+import { ChatMessage } from '../../entities/chat-message.entity';
+import { ChatBlock } from '../../entities/chat-block.entity';
 import { StripeBillingService } from '../billing/stripe/stripe-billing.service';
 import { UploadsService } from '../uploads/uploads.service';
 
@@ -98,6 +100,7 @@ export class AccountDeletionService {
         await em.getRepository(PointLedger).softDelete({ userId: In(ids) });
         await em.getRepository(Streak).softDelete({ id: In(ids) });
         await em.getRepository(UserSetting).softDelete({ id: In(ids) });
+        await this.removeChat(em, ids);
         await this.anonymizeUsers(em, ids);
         await em.getRepository(User).softDelete({ id: In(ids) });
       }
@@ -119,6 +122,7 @@ export class AccountDeletionService {
       await em.getRepository(PointLedger).softDelete({ userId: In(ids) });
       await em.getRepository(Streak).softDelete({ id: In(ids) });
       await em.getRepository(UserSetting).softDelete({ id: In(ids) });
+      await this.removeChat(em, ids);
       await this.anonymizeUsers(em, ids);
       await em.getRepository(User).softDelete({ id: In(ids) });
     });
@@ -142,5 +146,17 @@ export class AccountDeletionService {
       familyCode: null,
       badges: null,
     } as never);
+  }
+
+  private async removeChat(em: EntityManager, ids: string[]): Promise<void> {
+    if (!ids.length) return;
+    await em
+      .getRepository(ChatMessage)
+      .createQueryBuilder()
+      .softDelete()
+      .where('"senderId" IN (:...ids) OR "recipientId" IN (:...ids)', { ids })
+      .execute();
+    await em.getRepository(ChatBlock).delete({ blockerId: In(ids) });
+    await em.getRepository(ChatBlock).delete({ blockedUserId: In(ids) });
   }
 }
