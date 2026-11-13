@@ -24,6 +24,16 @@ Returns **403** `You cannot message this user` when a block exists in either dir
 
 `GET /chat/conversations` lists the caller's threads.
 
+`DELETE /chat/messages/:id` deletes one message the caller sent. It is hidden from both people.
+
+`POST /chat/messages/delete` deletes a selection:
+
+```json
+{ "ids": ["<message-uuid>", "<message-uuid>"] }
+```
+
+Up to 100 ids. Every id must be a message the caller sent. If one belongs to the other person, the request returns **403** and none of them are deleted.
+
 ## Report
 
 `POST /chat/reports`

@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { ApiErrorResponses } from '../../common/swagger/api';
 import { ChatService } from './chat.service';
-import { BlockUserDto, ReportChatDto, SendChatMessageDto } from './dto/chat.dto';
+import { BlockUserDto, DeleteChatMessagesDto, ReportChatDto, SendChatMessageDto } from './dto/chat.dto';
 
 @ApiTags('Chat')
 @ApiBearerAuth()
@@ -49,6 +49,32 @@ export class ChatController {
     return this.chat
       .send(req.user.sub, dto)
       .then((data) => ({ success: true, data, message: 'Message sent' }));
+  }
+
+  @Delete('messages/:id')
+  @ApiOperation({
+    summary: 'Delete one of your messages',
+    description:
+      'Soft-deletes a message you sent. It disappears for you and the other person. Someone else’s message returns 403.',
+  })
+  @ApiErrorResponses()
+  deleteOne(@Request() req: any, @Param('id', ParseUUIDPipe) id: string) {
+    return this.chat
+      .deleteMessage(req.user.sub, id)
+      .then((data) => ({ success: true, data, message: 'Message deleted' }));
+  }
+
+  @Post('messages/delete')
+  @ApiOperation({
+    summary: 'Delete a selection of your messages',
+    description:
+      'Soft-deletes every listed message when all of them were sent by the caller. One request can delete up to 100. A message sent by the other person returns 403 and nothing is deleted.',
+  })
+  @ApiErrorResponses()
+  deleteMany(@Request() req: any, @Body() dto: DeleteChatMessagesDto) {
+    return this.chat
+      .deleteMessages(req.user.sub, dto.ids)
+      .then((data) => ({ success: true, data, message: 'Messages deleted' }));
   }
 
   @Get('blocks')

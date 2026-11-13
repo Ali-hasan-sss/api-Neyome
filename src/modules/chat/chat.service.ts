@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MoreThan, Repository } from 'typeorm';
+import { In, MoreThan, Repository } from 'typeorm';
 import * as crypto from 'crypto';
 import { ChatBlock } from '../../entities/chat-block.entity';
 import { ChatMessage } from '../../entities/chat-message.entity';
@@ -94,6 +94,22 @@ export class ChatService {
       }),
     );
     return this.presentMessage(saved);
+  }
+
+  async deleteMessage(userId: string, messageId: string) {
+    await this.deleteMessages(userId, [messageId]);
+    return { id: messageId };
+  }
+
+  async deleteMessages(userId: string, ids: string[]) {
+    const unique = [...new Set(ids)];
+    const rows = await this.messages.find({ where: { id: In(unique) } });
+    if (rows.length !== unique.length) throw new NotFoundException('Message not found');
+    if (rows.some((row) => row.senderId !== userId)) {
+      throw new ForbiddenException('You can only delete your own messages');
+    }
+    await this.messages.softDelete(unique);
+    return { ids: unique };
   }
 
   async thread(userId: string, withUserId: string) {
