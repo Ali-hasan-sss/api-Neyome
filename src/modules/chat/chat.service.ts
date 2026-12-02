@@ -12,6 +12,7 @@ import { ChatMessage } from '../../entities/chat-message.entity';
 import { ChatReport } from '../../entities/chat-report.entity';
 import { User } from '../../entities/user.entity';
 import { BlockUserDto, ReportChatDto, SendChatMessageDto, UpdateChatReportDto } from './dto/chat.dto';
+import { ChatNotifier } from './chat.notifier';
 
 const MESSAGE_WINDOW_MS = 60_000;
 const MESSAGE_WINDOW_LIMIT = 30;
@@ -27,6 +28,7 @@ export class ChatService {
     private readonly reports: Repository<ChatReport>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
+    private readonly notifier: ChatNotifier,
   ) {}
 
   async block(blockerId: string, dto: BlockUserDto) {
@@ -93,7 +95,21 @@ export class ChatService {
         body,
       }),
     );
-    return this.presentMessage(saved);
+    const message = this.presentMessage(saved);
+    this.notifier.message(message);
+    return message;
+  }
+
+  async assertCanSignal(senderId: string, recipientId: string) {
+    if (recipientId === senderId) {
+      throw new BadRequestException('You cannot message yourself');
+    }
+    const [sender, recipient] = await Promise.all([
+      this.requireUser(senderId),
+      this.requireUser(recipientId),
+    ]);
+    this.assertSameFamily(sender, recipient);
+    await this.assertNotBlocked(senderId, recipientId);
   }
 
   async deleteMessage(userId: string, messageId: string) {
@@ -108,7 +124,9 @@ export class ChatService {
     if (rows.some((row) => row.senderId !== userId)) {
       throw new ForbiddenException('You can only delete your own messages');
     }
+    const audience = rows.flatMap((row) => [row.senderId, row.recipientId]);
     await this.messages.softDelete(unique);
+    this.notifier.deleted(audience, unique);
     return { ids: unique };
   }
 

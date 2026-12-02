@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Patch,
+  Param,
   Post,
   Query,
   Request,
@@ -15,8 +16,10 @@ import {
   ApiBody,
   ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -25,12 +28,16 @@ import { JwtAuthGuard } from '../../../auth/jwt-auth.guard';
 import { ParentGuard } from '../../../auth/parent.guard';
 import { CreateCheckoutSessionDto, SetAutoRenewDto } from './dto/billing.dto';
 import { StripeBillingService } from './stripe-billing.service';
+import { BillingInvoicesService } from './billing-invoices.service';
 
 @ApiTags('Billing')
 @ApiBearerAuth()
 @Controller('billing/stripe')
 export class StripeBillingController {
-  constructor(private readonly stripeBillingService: StripeBillingService) {}
+  constructor(
+    private readonly stripeBillingService: StripeBillingService,
+    private readonly billingInvoices: BillingInvoicesService,
+  ) {}
 
   @Get('subscription')
   @UseGuards(JwtAuthGuard)
@@ -102,6 +109,129 @@ synced from Stripe (\`currentPeriodStart\` / \`currentPeriodEnd\` / \`renewsAt\`
     });
 
     return { success: true, data, message: 'Active subscription fetched' };
+  }
+
+  @Get('subscription/invoice')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'Invoice for the current subscription',
+    description: `
+Returns the single invoice for the family's current paid period, creating it when it does not exist yet.
+
+Use this on the subscription screen. \`data\` is \`null\` when the family is on the free plan or the period has not started.
+The number follows the period start: a subscription from 11 Dec 2026 to 11 Jan 2027 is \`NY-12-26-0001\`.
+    `,
+  })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        success: true,
+        message: 'Subscription invoice fetched',
+        data: {
+          invoiceNumber: 'NY-12-26-0001',
+          period: { start: '2026-12-11T00:00:00.000Z', end: '2027-01-11T00:00:00.000Z' },
+          user: { id: '8f6a9c0e-4c7a-4c72-8a3d-1b3fc0f0aa11', name: 'Sara', email: 'sara@example.com' },
+          subscription: {
+            backendId: 'family_pro_monthly',
+            title: { en: 'Family Pro', ar: 'العائلة برو' },
+            interval: 'month',
+            status: 'active',
+          },
+          billing: {
+            amount: 9.99,
+            currency: 'USD',
+            interval: 'month',
+            autoRenew: true,
+            stripeCustomerId: 'cus_123',
+            stripeSubscriptionId: 'sub_123',
+          },
+          createdAt: '2026-12-11T00:00:05.000Z',
+        },
+      },
+    },
+  })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  async currentSubscriptionInvoice(@Request() req: any) {
+    const familyId = req.user.familyId;
+    if (!familyId) {
+      return { success: true, data: null, message: 'User has no family' };
+    }
+    const data = await this.billingInvoices.forCurrentSubscription(familyId);
+    return { success: true, data, message: 'Subscription invoice fetched' };
+  }
+
+  @Get('invoices/:invoiceNumber')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'One invoice by its number',
+    description:
+      'Returns one invoice that belongs to the caller’s family. The number is NY-MM-YY-XXXX, for example NY-12-26-0001. Another family’s number returns 404.',
+  })
+  @ApiParam({ name: 'invoiceNumber', example: 'NY-12-26-0001' })
+  @ApiOkResponse({ description: 'Same invoice object as GET /billing/stripe/subscription/invoice' })
+  @ApiNotFoundResponse({ description: 'Invoice not found' })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  async getInvoice(@Request() req: any, @Param('invoiceNumber') invoiceNumber: string) {
+    const familyId = req.user.familyId;
+    if (!familyId) {
+      return { success: true, data: null, message: 'User has no family' };
+    }
+    const data = await this.billingInvoices.forFamilyByNumber(familyId, invoiceNumber);
+    return { success: true, data, message: 'Invoice fetched' };
+  }
+
+  @Get('invoices')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'List subscription invoices for the family',
+    description: `
+One invoice is issued for each paid subscription period.
+
+The number is \`NY-MM-YY-XXXX\`. \`MM\` and \`YY\` are the month and year of the period start.
+A subscription from 11 Dec 2026 to 11 Jan 2027 is \`NY-12-26-0001\`. The last four digits increase
+for every invoice in that month so two subscribers never share a number.
+
+Returns the period, the account owner name and email, the plan, and the billing details.
+    `,
+  })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        success: true,
+        message: 'Invoices fetched',
+        data: [
+          {
+            invoiceNumber: 'NY-12-26-0001',
+            period: { start: '2026-12-11T00:00:00.000Z', end: '2027-01-11T00:00:00.000Z' },
+            user: { id: '8f6a9c0e-4c7a-4c72-8a3d-1b3fc0f0aa11', name: 'Sara', email: 'sara@example.com' },
+            subscription: {
+              backendId: 'family_pro_monthly',
+              title: { en: 'Family Pro', ar: 'العائلة برو' },
+              interval: 'month',
+              status: 'active',
+            },
+            billing: {
+              amount: 9.99,
+              currency: 'USD',
+              interval: 'month',
+              autoRenew: true,
+              stripeCustomerId: 'cus_123',
+              stripeSubscriptionId: 'sub_123',
+            },
+            createdAt: '2026-12-11T00:00:05.000Z',
+          },
+        ],
+      },
+    },
+  })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  async listInvoices(@Request() req: any) {
+    const familyId = req.user.familyId;
+    if (!familyId) {
+      return { success: true, data: [], message: 'User has no family' };
+    }
+    const data = await this.billingInvoices.listForFamily(familyId);
+    return { success: true, data, message: 'Invoices fetched' };
   }
 
   @Patch('subscription/auto-renew')

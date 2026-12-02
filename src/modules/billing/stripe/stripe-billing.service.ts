@@ -21,6 +21,7 @@ import {
 import { addStripeBillingPeriod, inferBillingInterval, type BillingInterval } from './billing-period';
 import { resolvePlanPrices, stripePriceIdForInterval } from './plan-prices';
 import { SubscriptionPlan } from '../../../entities/subscription-plan.entity';
+import { BillingInvoicesService } from './billing-invoices.service';
 
 @Injectable()
 export class StripeBillingService {
@@ -32,6 +33,7 @@ export class StripeBillingService {
     @InjectRepository(Family)
     private readonly familyRepo: Repository<Family>,
     private readonly subscriptionPlansService: SubscriptionPlansService,
+    private readonly billingInvoices: BillingInvoicesService,
   ) {
     const secretKey = this.configService.get<string>('STRIPE_SECRET_KEY');
     if (!secretKey) {
@@ -243,6 +245,7 @@ export class StripeBillingService {
     }
 
     await this.saveFamilyPlan(family, patch);
+    await this.billingInvoices.ensureForFamily(family);
   }
 
   async createCheckoutSession(params: {

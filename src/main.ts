@@ -3,11 +3,13 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { SocketIoAdapter } from './realtime/socket-io.adapter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
   });
+  app.useWebSocketAdapter(new SocketIoAdapter(app));
 
   const adminOrigins = (process.env.ADMIN_CORS_ORIGINS || 'http://localhost:3001')
     .split(',')
@@ -41,6 +43,24 @@ async function bootstrap() {
     )
     .setVersion('1.0.0')
     .addTag('Public', 'No authentication — FAQs, privacy, terms')
+    .addTag('Billing', 'Family owner checkout, the active subscription, its invoice, and the invoice list `NY-MM-YY-XXXX`')
+    .addTag(
+      'Chat',
+      [
+        'Family chat over HTTP and Socket.IO.',
+        '',
+        'Connect to the `/chat` namespace on the API host. Path is `/socket.io`.',
+        'Handshake `auth`: `{ "token": "<JWT>", "apiKey": "<API_KEY>" }`.',
+        'A native app has no Origin header; that is allowed. After connect the socket joins `user:<id>`.',
+        '',
+        'Client events: `chat:send` `{ recipientId, body }`, `chat:delete` `{ ids }` (max 100, own messages), `chat:typing` `{ recipientId, typing }`.',
+        'Each event ack is `{ success, data?, message?, statusCode? }`.',
+        'Server events: `chat:message`, `chat:deleted` `{ ids }`, `chat:typing` `{ userId, typing }`, `chat:error` on a rejected handshake.',
+        'REST `POST /chat/messages` and `DELETE` also emit `chat:message` and `chat:deleted`. Upsert by message id.',
+        'Full connection notes: `docs/CHAT.md`.',
+      ].join('\n'),
+    )
+    .addTag('Admin Chat', 'Review family chat reports')
     .addTag('Auth', 'App users — register, login, Google sign-in, family, email change')
     .addTag('Admin Auth', 'Admin dashboard authentication')
     .addTag('Admin Users', 'Admin dashboard — user management')
@@ -65,7 +85,7 @@ async function bootstrap() {
   (document as unknown as Record<string, unknown>)['x-tagGroups'] = [
     {
       name: 'Admin Dashboard',
-      tags: ['Admin Auth', 'Admin Users', 'Admin CMS', 'Admin Billing', 'Admin Navigation'],
+      tags: ['Admin Auth', 'Admin Users', 'Admin CMS', 'Admin Billing', 'Admin Navigation', 'Admin Chat'],
     },
     { name: 'Public (no auth)', tags: ['Public'] },
     { name: 'App authentication', tags: ['Auth'] },
@@ -83,6 +103,7 @@ async function bootstrap() {
         'Tasks',
         'Rewards',
         'Billing',
+        'Chat',
       ],
     },
   ];

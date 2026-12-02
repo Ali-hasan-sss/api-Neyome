@@ -1,5 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsIn, IsOptional, IsString, IsUUID, ArrayMaxSize, ArrayNotEmpty, MaxLength, MinLength } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class BlockUserDto {
   @ApiProperty({ format: 'uuid', description: 'User to block. They will no longer be able to message you.' })
@@ -17,6 +28,16 @@ export class SendChatMessageDto {
   @MinLength(1)
   @MaxLength(2000)
   body: string;
+}
+
+export class ChatTypingDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  recipientId: string;
+
+  @ApiProperty({ description: 'True while the user is typing, false when they stop.' })
+  @IsBoolean()
+  typing: boolean;
 }
 
 export class DeleteChatMessagesDto {

@@ -12,6 +12,7 @@ import { User } from '../entities/user.entity';
 import { Family } from '../entities/family.entity';
 import { SubscriptionPlansService } from '../modules/subscription-plans/subscription-plans.service';
 import { StripeBillingService } from '../modules/billing/stripe/stripe-billing.service';
+import { BillingInvoicesService } from '../modules/billing/stripe/billing-invoices.service';
 import { inferBillingInterval } from '../modules/billing/stripe/billing-period';
 import { resolvePlanPrices } from '../modules/billing/stripe/plan-prices';
 import { AdminCreateUserDto } from './dto/admin-create-user.dto';
@@ -25,6 +26,7 @@ export class AdminUsersService {
     private readonly familyRepo: Repository<Family>,
     private readonly subscriptionPlansService: SubscriptionPlansService,
     private readonly stripeBillingService: StripeBillingService,
+    private readonly billingInvoices: BillingInvoicesService,
   ) {}
 
   async createUser(dto: AdminCreateUserDto): Promise<Partial<User>> {
@@ -144,7 +146,9 @@ export class AdminUsersService {
       assignedByAdmin: !period.stripeSubscriptionId,
       updatedAt: new Date().toISOString(),
     };
-    return await this.familyRepo.save(family);
+    const saved = await this.familyRepo.save(family);
+    await this.billingInvoices.ensureForFamily(saved);
+    return saved;
   }
 
   private async createFamilyWithUniqueCode(

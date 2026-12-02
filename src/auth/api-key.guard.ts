@@ -10,6 +10,7 @@ export class ApiKeyGuard implements CanActivate {
   constructor(private readonly configService: ConfigService) {}
 
   canActivate(context: ExecutionContext): boolean {
+    if (context.getType() !== 'http') return true;
     const request = context.switchToHttp().getRequest();
     if (request.method === 'OPTIONS' || this.isExemptPath(request.path || request.url || '')) {
       return true;

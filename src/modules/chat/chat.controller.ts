@@ -42,7 +42,7 @@ export class ChatController {
   @ApiOperation({
     summary: 'Send a family message',
     description:
-      'Only members of the same family can message each other. Sending fails with 403 if either person has blocked the other. The blocked person cannot message the person who blocked them.',
+      'Only members of the same family can message each other. Sending fails with 403 if either person has blocked the other. The saved message is also pushed on the `/chat` socket as `chat:message` to both people. See the Chat tag for the Socket.IO connection.',
   })
   @ApiErrorResponses()
   send(@Request() req: any, @Body() dto: SendChatMessageDto) {
@@ -55,7 +55,7 @@ export class ChatController {
   @ApiOperation({
     summary: 'Delete one of your messages',
     description:
-      'Soft-deletes a message you sent. It disappears for you and the other person. Someone else’s message returns 403.',
+      'Soft-deletes a message you sent. It disappears for you and the other person, including over the `/chat` socket as `chat:deleted`. Someone else’s message returns 403.',
   })
   @ApiErrorResponses()
   deleteOne(@Request() req: any, @Param('id', ParseUUIDPipe) id: string) {
@@ -68,7 +68,7 @@ export class ChatController {
   @ApiOperation({
     summary: 'Delete a selection of your messages',
     description:
-      'Soft-deletes every listed message when all of them were sent by the caller. One request can delete up to 100. A message sent by the other person returns 403 and nothing is deleted.',
+      'Soft-deletes every listed message when all of them were sent by the caller. One request can delete up to 100. The same ids are pushed as `chat:deleted`. A message sent by the other person returns 403 and nothing is deleted.',
   })
   @ApiErrorResponses()
   deleteMany(@Request() req: any, @Body() dto: DeleteChatMessagesDto) {

@@ -370,6 +370,16 @@ Optional: `name`, `message`, `email`, `categoryId`, `categoryName`, `attachmentU
 
 ---
 
+## Admin invoices
+
+`GET /admin/billing/invoices?page=1&limit=20`
+
+Admin JWT. Paginated list of the app invoices (`NY-MM-YY-XXXX`), newest first. Each item includes the period, owner name and email, plan, and billing amount. This is separate from `GET /admin/billing/payments`, which reads Stripe's own invoices.
+
+`GET /admin/billing/invoices/NY-12-26-0001` returns one invoice. The app reads the current subscription’s invoice at `GET /billing/stripe/subscription/invoice`.
+
+---
+
 ## Admin chat reports
 
 Family chat abuse reports. The dashboard page is **بلاغات المحادثة**.
